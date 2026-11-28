@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#3b0764" />
   <link rel="icon" type="image/png" href="logo llama leads isotipo.png" />
   <title>Torneo Interno Deporclub 2026</title>
-  <link rel="stylesheet" href="styles.css?v=20261128-experience" />
+  <link rel="stylesheet" href="styles.css?v=20261128-guided-ux" />
   <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -42,9 +42,12 @@
 <div class="guide-backdrop" id="guideBackdrop"></div>
 <section class="guide-modal" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle" hidden>
   <button class="guide-close" id="closeGuide" type="button" aria-label="Cerrar guía">×</button>
-  <p class="guide-kicker">Guía rápida</p><h2 id="guideTitle">Tu torneo, en tres pasos</h2>
-  <div class="guide-steps"><article><strong>1</strong><div><h3>Encuentra tu ficha</h3><p>Busca tu nombre y revisa marcas, asistencia y progreso.</p></div></article><article><strong>2</strong><div><h3>Elige tu vista</h3><p>Explora podios, ranking, medallero o análisis de temporada.</p></div></article><article><strong>3</strong><div><h3>Comparte</h3><p>Usa los filtros y el enlace de tu ficha para volver exactamente a esa vista.</p></div></article></div>
-  <button class="guide-primary" id="startGuide" type="button">Empezar a explorar</button>
+  <p class="guide-kicker" id="guideKicker">Primera vez aquí</p>
+  <div class="guide-progress" aria-label="Progreso de la guía"><span class="guide-progress-label" id="guideProgressLabel">Recorrido de 3 pasos</span><div class="guide-progress-track"><span id="guideProgressBar"></span></div></div>
+  <h2 id="guideTitle">Te muestro cómo sacarle provecho</h2>
+  <p class="guide-copy" id="guideCopy">En menos de un minuto sabrás dónde encontrar tus resultados, cómo comparar una fecha y cómo leer el torneo.</p>
+  <div class="guide-step-card" id="guideStepCard"></div>
+  <div class="guide-actions"><button class="guide-secondary" id="guideSkip" type="button">Ahora no</button><button class="guide-primary" id="startGuide" type="button">Iniciar recorrido</button></div>
 </section>
 
 <nav class="tabs">
@@ -69,12 +72,17 @@
 </nav>
 
 <section class="global-filter-bar" aria-label="Filtros del torneo">
-  <div class="global-filter-heading">Filtrar torneo</div>
+  <div class="global-filter-heading"><span>Filtrar torneo</span><small id="globalFilterStatus">Temporada completa</small></div>
   <label class="global-filter-field">Fecha<select id="globalSesion"></select></label>
   <label class="global-filter-field">Rama<select id="globalGenero"></select></label>
   <label class="global-filter-field">Categoría<select id="globalCategoria"></select></label>
   <div class="global-filter-field global-mode-field"><span>Modo</span><div class="ranking-switch global-mode-switch" id="globalScopeSwitch"><button type="button" class="ranking-switch-btn active" data-global-scope="categories">Categorías</button><button type="button" class="ranking-switch-btn" data-global-scope="absolute">Absoluto</button></div></div>
   <button class="global-filter-clear" type="button" id="globalFilterClear">Limpiar</button>
+</section>
+
+<section class="view-context" id="viewContext" aria-live="polite">
+  <div><span id="viewContextEyebrow">Vista actual</span><strong id="viewContextTitle">Podios por prueba</strong></div>
+  <p id="viewContextCopy">Mira quién quedó primero, segundo y tercero en cada prueba.</p>
 </section>
 
 <section class="secret-game" id="secretGame">
@@ -427,6 +435,6 @@
 </div>
 
 <script src="data.js?v=20261128-fecha10"></script>
-<script src="app.js?v=20261128-experience"></script>
+<script src="app.js?v=20261128-guided-ux"></script>
 </body>
 </html>

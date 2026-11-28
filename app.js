@@ -305,16 +305,89 @@ function initHeroSearch() {
   };
   const openMatch = () => {
     const query = normalizeAthleteName(input.value);
+    if (query.length < 2) {
+      input.focus();
+      input.setAttribute('aria-invalid', 'true');
+      return;
+    }
     const match = names.find((name) => normalizeAthleteName(name) === query) || names.find((name) => normalizeAthleteName(name).includes(query));
-    if (match) { openAthleteDetail(match); suggestions.innerHTML = ''; }
+    if (match) { openAthleteDetail(match); suggestions.innerHTML = ''; input.removeAttribute('aria-invalid'); }
   };
-  input.addEventListener('input', showMatches);
+  input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); showMatches(); });
   input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); openMatch(); } });
   button.addEventListener('click', openMatch);
 }
 
+const guideSteps = [
+  {
+    selector: '.hero-search',
+    eyebrow: 'Paso 1 de 3 · Tu ficha',
+    title: 'Encuentra tu historia',
+    copy: 'Escribe al menos dos letras de tu nombre. Elige el resultado y abre tu ficha con marcas, puntaje, asistencia y evolución.',
+    action: 'Siguiente: filtrar el torneo'
+  },
+  {
+    selector: '.global-filter-bar',
+    eyebrow: 'Paso 2 de 3 · Tu contexto',
+    title: 'Acota lo que quieres mirar',
+    copy: 'Usa Fecha, Rama y Categoría para cambiar toda la web al mismo tiempo. Categorías y Absoluto son torneos distintos.',
+    action: 'Siguiente: elegir una vista'
+  },
+  {
+    selector: '.tabs',
+    eyebrow: 'Paso 3 de 3 · Explora',
+    title: 'Elige la pregunta que tienes',
+    copy: 'Podios muestra una prueba. Ranking suma puntos. Medallero ordena medallas. Rendimiento abre el análisis individual.',
+    action: 'Listo, explorar torneo'
+  }
+];
+let activeGuideStep = -1;
+
+function clearGuideTarget() {
+  document.querySelectorAll('.guide-target').forEach((node) => node.classList.remove('guide-target'));
+}
+
+function renderGuideStep() {
+  const modal = document.getElementById('guideModal');
+  const isIntro = activeGuideStep < 0;
+  const step = guideSteps[activeGuideStep];
+  const title = document.getElementById('guideTitle');
+  const copy = document.getElementById('guideCopy');
+  const kicker = document.getElementById('guideKicker');
+  const card = document.getElementById('guideStepCard');
+  const button = document.getElementById('startGuide');
+  const status = document.getElementById('guideProgressLabel');
+  const bar = document.getElementById('guideProgressBar');
+
+  modal.classList.toggle('is-walkthrough', !isIntro);
+  kicker.textContent = isIntro ? 'Primera vez aquí' : step.eyebrow;
+  title.textContent = isIntro ? 'Te muestro cómo sacarle provecho' : step.title;
+  copy.textContent = isIntro
+    ? 'En menos de un minuto sabrás dónde encontrar tus resultados, cómo comparar una fecha y cómo leer el torneo.'
+    : step.copy;
+  status.textContent = isIntro ? 'Recorrido de 3 pasos' : `Paso ${activeGuideStep + 1} de ${guideSteps.length}`;
+  bar.style.width = `${isIntro ? 0 : ((activeGuideStep + 1) / guideSteps.length) * 100}%`;
+  button.textContent = isIntro ? 'Iniciar recorrido' : step.action;
+  card.innerHTML = isIntro
+    ? '<div class="guide-intro-icon">✦</div><strong>Te guiamos dentro del tablero</strong><span>No tienes que memorizar nada: te señalamos cada control cuando toca usarlo.</span>'
+    : `<div class="guide-step-number">${activeGuideStep + 1}</div><div><strong>${step.title}</strong><span>Te estamos señalando este control en la página.</span></div>`;
+}
+
+function focusGuideStep(index) {
+  clearGuideTarget();
+  activeGuideStep = index;
+  renderGuideStep();
+  const target = document.querySelector(guideSteps[index].selector);
+  if (!target) return;
+  target.classList.add('guide-target');
+  target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 function openGuide() {
   const modal = document.getElementById('guideModal');
+  activeGuideStep = -1;
+  clearGuideTarget();
+  renderGuideStep();
   modal.hidden = false;
   requestAnimationFrame(() => modal.classList.add('open'));
   document.getElementById('guideBackdrop').classList.add('open');
@@ -325,6 +398,9 @@ function closeGuide() {
   const modal = document.getElementById('guideModal');
   modal.classList.remove('open');
   document.getElementById('guideBackdrop').classList.remove('open');
+  clearGuideTarget();
+  activeGuideStep = -1;
+  localStorage.setItem('deporclub-guide-seen', '1');
   window.setTimeout(() => { modal.hidden = true; }, 220);
   syncBodyScrollLock();
 }
@@ -332,10 +408,21 @@ function closeGuide() {
 function initGuide() {
   document.getElementById('openGuide').addEventListener('click', openGuide);
   document.getElementById('closeGuide').addEventListener('click', closeGuide);
-  document.getElementById('startGuide').addEventListener('click', closeGuide);
+  document.getElementById('startGuide').addEventListener('click', () => {
+    if (activeGuideStep < guideSteps.length - 1) {
+      focusGuideStep(activeGuideStep + 1);
+      return;
+    }
+    localStorage.setItem('deporclub-guide-seen', '1');
+    closeGuide();
+  });
+  document.getElementById('guideSkip').addEventListener('click', () => {
+    localStorage.setItem('deporclub-guide-seen', '1');
+    closeGuide();
+  });
   document.getElementById('guideBackdrop').addEventListener('click', closeGuide);
   if (!localStorage.getItem('deporclub-guide-seen') && !new URLSearchParams(window.location.search).get('nadador')) {
-    window.setTimeout(() => { openGuide(); localStorage.setItem('deporclub-guide-seen', '1'); }, 600);
+    window.setTimeout(openGuide, 600);
   }
 }
 
@@ -348,6 +435,28 @@ function getGlobalRows() {
     if (activeGlobalScope === 'categories' && row.categoria === 'Absoluto') return false;
     return true;
   });
+}
+
+function renderGlobalFilterStatus(rows) {
+  const status = document.getElementById('globalFilterStatus');
+  if (!status) return;
+  const athletes = new Set(rows.filter((row) => !row.relay).map((row) => normalizeAthleteName(row.nombre)).filter(Boolean)).size;
+  status.textContent = `${athletes} atletas · ${getTournamentScopeLabel(activeGlobalScope)}`;
+}
+
+function updateViewContext(tab) {
+  const contexts = {
+    podios: ['Resultados por prueba', 'Podios', 'Mira quién quedó primero, segundo y tercero en cada prueba.'],
+    ranking: ['Puntaje acumulado', 'Ranking', 'Compara la suma de puntos oficiales sin mezclar Categorías y Absoluto.'],
+    medallero: ['Medallas de temporada', 'Medallero', 'Ve quién está arriba por oros, platas y bronces.'],
+    individual: ['Historia personal', 'Rendimiento', 'Elige un nadador para revisar marcas, puntaje y progreso.'],
+    metricas: ['Lectura de temporada', 'Métricas', 'Explora patrones, estilos y evolución de la competencia.'],
+    resultados: ['Planilla completa', 'Resultados', 'Busca una prueba específica y revisa cada resultado registrado.']
+  };
+  const [eyebrow, title, copy] = contexts[tab] || contexts.podios;
+  document.getElementById('viewContextEyebrow').textContent = eyebrow;
+  document.getElementById('viewContextTitle').textContent = title;
+  document.getElementById('viewContextCopy').textContent = copy;
 }
 
 function syncGlobalFiltersToUrl() {
@@ -377,6 +486,7 @@ function renderFromGlobalFilters() {
   renderMetrics(scopedRows);
   syncRankingView(scopedRows.length);
   renderHeroNarrative(scopedRows);
+  renderGlobalFilterStatus(scopedRows);
   syncGlobalFiltersToUrl();
 }
 
@@ -683,8 +793,10 @@ function initTabs() {
       document.querySelectorAll('.tab-content').forEach((node) => node.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById(btn.dataset.tab).classList.add('active');
+      updateViewContext(btn.dataset.tab);
     });
   });
+  updateViewContext('podios');
 }
 
 function openSheet() {
