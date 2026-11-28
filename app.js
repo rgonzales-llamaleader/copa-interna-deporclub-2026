@@ -1503,7 +1503,7 @@ function buildIndividualAnalysisData(rows) {
   }));
 
   const totalRanking = rankByValue(entries, 'points');
-  const efficiencyRanking = rankByValue(entries.filter((entry) => entry.events > 0), 'pointsPerEvent');
+  const efficiencyRanking = rankByValue(entries.filter((entry) => entry.events >= 4), 'pointsPerEvent');
   const improvementRanking = rankByValue(
     entries
       .filter((entry) => entry.improvement)
@@ -1601,7 +1601,7 @@ function renderIndividualAnalysis(rows) {
   note.innerHTML = `
     <strong>Base del analisis:</strong> se cuentan solo pruebas individuales con puntos oficiales.
     Vista actual: ${activeIndividualScope === 'absolute' ? 'torneo absoluto' : 'torneo por categorias'}.
-    Puntos/prueba = suma de puntos dividida entre pruebas tomadas.
+    Puntos/prueba = suma de puntos dividida entre pruebas tomadas. El ranking exige al menos 4 pruebas válidas.
   `;
 
   renderIndividualRankingList('individualTotalList', analysis.totalRanking, 'total');
@@ -1615,6 +1615,42 @@ function getAthleteRows(name) {
     if (!row.relay) return normalizeAthleteName(row.nombre) === key;
     return Array.isArray(row.integrantes) && row.integrantes.some((item) => normalizeAthleteName(item.nombre) === key);
   });
+}
+
+function getValidTimedRows(rows) {
+  return rows.filter((row) => !row.relay && !row.dq && !row.ns && !row.nt && !row.exhibition && Number.isFinite(timeToCentis(row.tiempo)));
+}
+
+function getReferenceTime(row, scope = 'category') {
+  const category = getDisplayCategoryForRow(row);
+  const candidates = getValidTimedRows(allData).filter((item) => (
+    item.prueba === row.prueba
+    && item.genero === row.genero
+    && (scope === 'absolute' ? true : getDisplayCategoryForRow(item) === category)
+  ));
+  return Math.min(...candidates.map((item) => timeToCentis(item.tiempo)));
+}
+
+function getIrd(row, scope = 'category') {
+  const time = timeToCentis(row.tiempo);
+  const reference = getReferenceTime(row, scope);
+  if (!Number.isFinite(time) || !Number.isFinite(reference) || time <= 0) return null;
+  return 1000 * Math.pow(reference / time, 3);
+}
+
+function renderProgressChart(rows, title) {
+  if (rows.length < 2) return `<div class="metrics-note">Aún no hay suficientes tiempos de ${title} para trazar progreso.</div>`;
+  const ordered = [...rows].sort((a, b) => a.sesion - b.sesion);
+  const times = ordered.map((row) => timeToCentis(row.tiempo));
+  const min = Math.min(...times);
+  const max = Math.max(...times);
+  const range = Math.max(max - min, 1);
+  const points = ordered.map((row, index) => {
+    const x = 16 + (index * 288 / Math.max(ordered.length - 1, 1));
+    const y = 88 - ((timeToCentis(row.tiempo) - min) / range) * 64;
+    return `${x},${y}`;
+  }).join(' ');
+  return `<div class="progress-chart" role="img" aria-label="Progreso de ${title}. Más alto significa más rápido."><svg viewBox="0 0 320 110" preserveAspectRatio="none"><line x1="16" y1="92" x2="304" y2="92" class="progress-axis"/><polyline points="${points}" class="progress-line"/>${ordered.map((row, index) => { const [x, y] = points.split(' ')[index].split(','); return `<circle cx="${x}" cy="${y}" r="4" class="progress-point"><title>${row.sesionNombre}: ${row.displayTime}</title></circle><text x="${x}" y="106" text-anchor="middle" class="progress-label">${row.sesion}</text>`; }).join('')}</svg><div class="progress-chart-copy"><strong>${title}</strong><span>Más arriba en el gráfico = menor tiempo.</span></div></div>`;
 }
 
 function openAthleteDetail(name) {
@@ -1638,6 +1674,17 @@ function openAthleteDetail(name) {
     || rows.find((row) => row.integrantes?.some((item) => normalizeAthleteName(item.nombre) === normalizeAthleteName(name)));
   const primaryCategory = getPrimaryCategory(rows);
   const attended = new Set(physicalIndividualRows.map((row) => row.sesion)).size;
+  const timedRows = getValidTimedRows(physicalIndividualRows);
+  const irdValues = timedRows.map((row) => getIrd(row)).filter(Number.isFinite);
+  const averageIrd = irdValues.length ? irdValues.reduce((sum, value) => sum + value, 0) / irdValues.length : null;
+  const bestsByTest = new Map();
+  timedRows.forEach((row) => {
+    const current = bestsByTest.get(row.prueba);
+    if (!current || timeToCentis(row.tiempo) < timeToCentis(current.best.tiempo)) bestsByTest.set(row.prueba, { first: current?.first || row, best: row, rows: current?.rows || [] });
+    const entry = bestsByTest.get(row.prueba);
+    entry.first = entry.first.sesion <= row.sesion ? entry.first : row;
+    entry.rows.push(row);
+  });
 
   document.getElementById('athleteDetailTitle').textContent = name;
   document.getElementById('athleteDetailMeta').textContent = `${primaryCategory} · ${firstRow?.genero || ''} · ${attended} de ${RECORDS.meta.sesiones} fechas`;
@@ -1667,7 +1714,18 @@ function openAthleteDetail(name) {
       <strong class="metric-value metric-team">${bestTimeRow?.displayTime || '-'}</strong>
       <span class="metric-copy">${bestTimeRow ? `${bestTimeRow.prueba} · ${bestTimeRow.sesionNombre}` : 'Sin tiempos validos.'}</span>
     </article>
+    <article class="metric-card">
+      <span class="metric-label">IRD promedio</span>
+      <strong class="metric-value">${averageIrd ? Math.round(averageIrd) : '-'}</strong>
+      <span class="metric-copy">${irdValues.length >= 4 ? `${irdValues.length} pruebas válidas.` : 'Muestra insuficiente: se recomiendan 4 pruebas.'}</span>
+    </article>
   `;
+  document.getElementById('athleteDetailPersonalBests').innerHTML = [...bestsByTest.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([test, entry]) => {
+    const improvement = timeToCentis(entry.first.tiempo) - timeToCentis(entry.best.tiempo);
+    const pct = improvement > 0 ? (improvement / timeToCentis(entry.first.tiempo)) * 100 : 0;
+    return `<div class="ranking-row metrics-row"><div class="rk-pos">MP</div><div class="rk-body"><div class="rk-name">${test}</div><div class="rk-events">Primera: ${entry.first.displayTime} · ${entry.best.sesionNombre}</div></div><div class="rk-points"><span class="rk-pts">${entry.best.displayTime}</span><span class="rk-pts-label">${improvement > 0 ? `-${(improvement / 100).toFixed(2)} s · -${pct.toFixed(1)}%` : 'marca inicial'}</span></div></div>`;
+  }).join('') || '<div class="metrics-note">Aún no hay tiempos válidos para calcular marcas personales.</div>';
+  document.getElementById('athleteDetailProgress').innerHTML = [...bestsByTest.entries()].filter(([, entry]) => entry.rows.length > 1).map(([test, entry]) => renderProgressChart(entry.rows, test)).join('') || '<div class="metrics-note">Aún no hay dos registros de la misma prueba para mostrar progreso.</div>';
   document.getElementById('athleteDetailResults').innerHTML = physicalIndividualRows
     .sort((a, b) => a.sesion - b.sesion || a.evento - b.evento)
     .map((row) => {

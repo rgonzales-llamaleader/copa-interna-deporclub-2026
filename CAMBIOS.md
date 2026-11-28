@@ -52,3 +52,9 @@ Se revisaron nombres quitando tildes, diferencias de mayúsculas y espacios repe
 - La URL compartible usa `?nadador=<slug>` y abre directamente la ficha al cargar el tablero.
 
 Las siguientes fases cubrirán progreso, IRD, Masters y vistas privadas.
+
+### Fase 4 - Marcas, progreso e IRD
+
+- Las mejores marcas se calculan solo con tiempos válidos; EXH, DQ, NS y NT quedan fuera.
+- La ficha muestra primera marca, mejor marca, segundos ganados y porcentaje de mejora por prueba.
+- El IRD compara cada tiempo con la mejor marca de temporada en la misma prueba, rama y categoría. Solo se considera comparable a partir de cuatro pruebas válidas.
