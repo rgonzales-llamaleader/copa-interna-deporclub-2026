@@ -2276,6 +2276,7 @@ footer a {
 .progress-label { fill: var(--muted); font-size: 10px; font-weight: 700; }
 .progress-chart-copy { display: flex; justify-content: space-between; gap: .75rem; font-size: .75rem; color: var(--muted); }
 .progress-chart-copy strong { color: var(--navy); }
+.masters-data-note { margin-top: .65rem; color: var(--muted); font-size: .76rem; line-height: 1.45; }
 
 .metric-label {
   font-size: .72rem;

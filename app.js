@@ -1673,6 +1673,7 @@ function openAthleteDetail(name) {
   const firstRow = rows.find((row) => normalizeAthleteName(row.nombre) === normalizeAthleteName(name))
     || rows.find((row) => row.integrantes?.some((item) => normalizeAthleteName(item.nombre) === normalizeAthleteName(name)));
   const primaryCategory = getPrimaryCategory(rows);
+  const isMaster = primaryCategory === 'Mayores';
   const attended = new Set(physicalIndividualRows.map((row) => row.sesion)).size;
   const timedRows = getValidTimedRows(physicalIndividualRows);
   const irdValues = timedRows.map((row) => getIrd(row)).filter(Number.isFinite);
@@ -1726,6 +1727,21 @@ function openAthleteDetail(name) {
     return `<div class="ranking-row metrics-row"><div class="rk-pos">MP</div><div class="rk-body"><div class="rk-name">${test}</div><div class="rk-events">Primera: ${entry.first.displayTime} · ${entry.best.sesionNombre}</div></div><div class="rk-points"><span class="rk-pts">${entry.best.displayTime}</span><span class="rk-pts-label">${improvement > 0 ? `-${(improvement / 100).toFixed(2)} s · -${pct.toFixed(1)}%` : 'marca inicial'}</span></div></div>`;
   }).join('') || '<div class="metrics-note">Aún no hay tiempos válidos para calcular marcas personales.</div>';
   document.getElementById('athleteDetailProgress').innerHTML = [...bestsByTest.entries()].filter(([, entry]) => entry.rows.length > 1).map(([test, entry]) => renderProgressChart(entry.rows, test)).join('') || '<div class="metrics-note">Aún no hay dos registros de la misma prueba para mostrar progreso.</div>';
+  const mastersSection = document.getElementById('athleteMastersSection');
+  mastersSection.hidden = !isMaster;
+  if (isMaster) {
+    const bestMasterRow = timedRows.slice().sort((a, b) => timeToCentis(a.tiempo) - timeToCentis(b.tiempo))[0];
+    const faster = bestMasterRow ? getValidTimedRows(allData)
+      .filter((row) => row.nombre !== name && row.prueba === bestMasterRow.prueba && row.genero === bestMasterRow.genero && getDisplayCategoryForRow(row) === 'Mayores' && timeToCentis(row.tiempo) < timeToCentis(bestMasterRow.tiempo))
+      .sort((a, b) => timeToCentis(b.tiempo) - timeToCentis(a.tiempo))[0] : null;
+    const gap = faster ? (timeToCentis(bestMasterRow.tiempo) - timeToCentis(faster.tiempo)) / 100 : null;
+    document.getElementById('athleteMastersGoal').innerHTML = `
+      <div class="metrics-note">
+        <strong>${bestMasterRow ? `Tu referencia en ${bestMasterRow.prueba}` : 'Tu próxima referencia'}</strong><br>
+        ${faster ? `Estás a ${gap.toFixed(2)} s de ${faster.nombre} (${faster.displayTime}). Tu mejor marca actual es ${bestMasterRow.displayTime}.` : bestMasterRow ? `Tu mejor marca actual es ${bestMasterRow.displayTime}. Aún no hay una marca más rápida registrada en Mayores para usar como siguiente referencia.` : 'Aún no hay tiempos válidos para calcular un objetivo.'}
+      </div>
+      <div class="masters-data-note">Para habilitar bandas Masters por edad (25–29, 30–34, etc.) falta cargar fecha de nacimiento o edad verificada.</div>`;
+  }
   document.getElementById('athleteDetailResults').innerHTML = physicalIndividualRows
     .sort((a, b) => a.sesion - b.sesion || a.evento - b.evento)
     .map((row) => {

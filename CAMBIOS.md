@@ -58,3 +58,8 @@ Las siguientes fases cubrirán progreso, IRD, Masters y vistas privadas.
 - Las mejores marcas se calculan solo con tiempos válidos; EXH, DQ, NS y NT quedan fuera.
 - La ficha muestra primera marca, mejor marca, segundos ganados y porcentaje de mejora por prueba.
 - El IRD compara cada tiempo con la mejor marca de temporada en la misma prueba, rama y categoría. Solo se considera comparable a partir de cuatro pruebas válidas.
+
+### Fase 5 - Mayores / Masters
+
+- La ficha de Mayores usa lenguaje personal y calcula un objetivo contra la siguiente marca más rápida de su categoría y rama.
+- Las bandas Masters estándar no se activan aún: falta fecha de nacimiento o edad validada al 31 de diciembre de 2026.
