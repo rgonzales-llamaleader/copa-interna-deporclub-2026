@@ -361,15 +361,15 @@ function renderGuideStep() {
 
   modal.classList.toggle('is-walkthrough', !isIntro);
   kicker.textContent = isIntro ? 'Primera vez aquí' : step.eyebrow;
-  title.textContent = isIntro ? 'Te muestro cómo sacarle provecho' : step.title;
+  title.textContent = isIntro ? '¿Quieres una guía rápida?' : step.title;
   copy.textContent = isIntro
-    ? 'En menos de un minuto sabrás dónde encontrar tus resultados, cómo comparar una fecha y cómo leer el torneo.'
+    ? 'Te acompañamos en tres pasos para encontrar tu ficha, filtrar el torneo y entender cada vista.'
     : step.copy;
   status.textContent = isIntro ? 'Recorrido de 3 pasos' : `Paso ${activeGuideStep + 1} de ${guideSteps.length}`;
   bar.style.width = `${isIntro ? 0 : ((activeGuideStep + 1) / guideSteps.length) * 100}%`;
-  button.textContent = isIntro ? 'Iniciar recorrido' : step.action;
+  button.textContent = isIntro ? 'Sí, muéstrame' : step.action;
   card.innerHTML = isIntro
-    ? '<div class="guide-intro-icon">✦</div><strong>Te guiamos dentro del tablero</strong><span>No tienes que memorizar nada: te señalamos cada control cuando toca usarlo.</span>'
+    ? '<div class="guide-intro-icon">✦</div><strong>Te guiamos dentro del tablero</strong><span>Señalaremos cada control cuando toque usarlo. Toma menos de un minuto.</span>'
     : `<div class="guide-step-number">${activeGuideStep + 1}</div><div><strong>${step.title}</strong><span>Te estamos señalando este control en la página.</span></div>`;
 }
 
