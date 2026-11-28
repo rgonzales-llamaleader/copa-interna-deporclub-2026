@@ -75,6 +75,15 @@
   </button>
 </nav>
 
+<section class="global-filter-bar" aria-label="Filtros del torneo">
+  <div class="global-filter-heading">Filtrar torneo</div>
+  <label class="global-filter-field">Fecha<select id="globalSesion"></select></label>
+  <label class="global-filter-field">Rama<select id="globalGenero"></select></label>
+  <label class="global-filter-field">Categoría<select id="globalCategoria"></select></label>
+  <div class="global-filter-field global-mode-field"><span>Modo</span><div class="ranking-switch global-mode-switch" id="globalScopeSwitch"><button type="button" class="ranking-switch-btn active" data-global-scope="categories">Categorías</button><button type="button" class="ranking-switch-btn" data-global-scope="absolute">Absoluto</button></div></div>
+  <button class="global-filter-clear" type="button" id="globalFilterClear">Limpiar</button>
+</section>
+
 <div id="podios" class="tab-content active">
   <div class="podios-filters">
     <div class="pills-block">

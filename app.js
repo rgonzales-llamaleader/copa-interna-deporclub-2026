@@ -53,6 +53,10 @@ let activeStyleDominanceFilter = '';
 let activeCategoryDominanceScope = 'combined';
 let activeCategoryDominanceFilter = '';
 let activeCategoryDominanceType = 'athlete';
+let activeGlobalSession = '';
+let activeGlobalGender = '';
+let activeGlobalCategory = '';
+let activeGlobalScope = 'categories';
 let expandedRelayResults = new Set();
 let promoPopupTimer = null;
 let rankingViews = null;
@@ -237,6 +241,87 @@ function normalizeAthleteName(name) {
     .toLocaleLowerCase('es')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function getGlobalRows() {
+  return allData.filter((row) => {
+    if (activeGlobalSession && String(row.sesion) !== activeGlobalSession) return false;
+    if (activeGlobalGender && row.genero !== activeGlobalGender) return false;
+    if (activeGlobalCategory && getDisplayCategoryForRow(row) !== activeGlobalCategory) return false;
+    if (activeGlobalScope === 'absolute' && row.categoria !== 'Absoluto') return false;
+    if (activeGlobalScope === 'categories' && row.categoria === 'Absoluto') return false;
+    return true;
+  });
+}
+
+function syncGlobalFiltersToUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const set = (key, value) => value ? params.set(key, value) : params.delete(key);
+  set('fecha', activeGlobalSession);
+  set('rama', activeGlobalGender ? activeGlobalGender.toLowerCase() : '');
+  set('cat', activeGlobalCategory ? normalizeAthleteName(activeGlobalCategory).replace(/\s+/g, '-') : '');
+  set('modo', activeGlobalScope === 'absolute' ? 'absoluto' : '');
+  const query = params.toString();
+  window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+}
+
+function renderFromGlobalFilters() {
+  const scopedRows = getGlobalRows();
+  activePodioSesion = activeGlobalSession ? (scopedRows[0]?.sesionNombre || 'all') : 'all';
+  activePodioGenero = activeGlobalGender || 'all';
+  activePodioCategoria = activeGlobalCategory || 'all';
+  renderPodios(scopedRows, activePodioSesion, activePodioGenero, activePodioCategoria);
+  filtered = [...scopedRows];
+  renderResults();
+  updateResultsInfo();
+  rankingViews = { athlete: buildAthleteRankingData(scopedRows) };
+  activeRankingScope = activeGlobalScope;
+  activeIndividualScope = activeGlobalScope;
+  renderMedallero(scopedRows);
+  renderMetrics(scopedRows);
+  syncRankingView(scopedRows.length);
+  syncGlobalFiltersToUrl();
+}
+
+function initGlobalFilters() {
+  const sessionSelect = document.getElementById('globalSesion');
+  const genderSelect = document.getElementById('globalGenero');
+  const categorySelect = document.getElementById('globalCategoria');
+  const params = new URLSearchParams(window.location.search);
+  activeGlobalSession = params.get('fecha') || '';
+  activeGlobalGender = params.get('rama') === 'damas' ? 'Damas' : params.get('rama') === 'varones' ? 'Varones' : '';
+  const categorySlug = params.get('cat') || '';
+  activeGlobalScope = params.get('modo') === 'absoluto' ? 'absolute' : 'categories';
+  const sessions = [...new Map(allData.map((row) => [String(row.sesion), row.sesionNombre])).entries()].sort((a, b) => Number(a[0]) - Number(b[0]));
+  const categories = [...new Set(allData.filter((row) => row.categoria !== 'Absoluto').map((row) => getDisplayCategoryForRow(row)))].sort((a, b) => a.localeCompare(b, 'es'));
+  sessionSelect.innerHTML = `<option value="">Todas las fechas</option>${sessions.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}`;
+  genderSelect.innerHTML = '<option value="">Todas</option><option value="Damas">Damas</option><option value="Varones">Varones</option>';
+  categorySelect.innerHTML = `<option value="">Todas</option>${categories.map((value) => `<option value="${value}">${value}</option>`).join('')}`;
+  activeGlobalCategory = categories.find((value) => normalizeAthleteName(value).replace(/\s+/g, '-') === categorySlug) || '';
+  sessionSelect.value = activeGlobalSession;
+  genderSelect.value = activeGlobalGender;
+  categorySelect.value = activeGlobalCategory;
+  const apply = () => {
+    activeGlobalSession = sessionSelect.value;
+    activeGlobalGender = genderSelect.value;
+    activeGlobalCategory = categorySelect.value;
+    renderFromGlobalFilters();
+  };
+  [sessionSelect, genderSelect, categorySelect].forEach((select) => select.addEventListener('change', apply));
+  document.querySelectorAll('[data-global-scope]').forEach((button) => {
+    button.classList.toggle('active', button.dataset.globalScope === activeGlobalScope);
+    button.addEventListener('click', () => {
+      activeGlobalScope = button.dataset.globalScope;
+      document.querySelectorAll('[data-global-scope]').forEach((item) => item.classList.toggle('active', item === button));
+      renderFromGlobalFilters();
+    });
+  });
+  document.getElementById('globalFilterClear').addEventListener('click', () => {
+    activeGlobalSession = ''; activeGlobalGender = ''; activeGlobalCategory = ''; activeGlobalScope = 'categories';
+    sessionSelect.value = ''; genderSelect.value = ''; categorySelect.value = '';
+    document.querySelectorAll('[data-global-scope]').forEach((item) => item.classList.toggle('active', item.dataset.globalScope === 'categories'));
+    renderFromGlobalFilters();
+  });
 }
 
 function buildFilterOptions(data) {
@@ -2651,6 +2736,8 @@ function init() {
   initMetricViewSwitch();
   initStyleDominanceControls();
   initCategoryDominanceControls();
+  initGlobalFilters();
+  renderFromGlobalFilters();
   initMedalleroSwitch();
   schedulePromoPopup();
 

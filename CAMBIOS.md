@@ -38,4 +38,11 @@ Se revisaron nombres quitando tildes, diferencias de mayúsculas y espacios repe
 
 ## Fase 2 en adelante
 
-La siguiente fase incorporará navegación y filtros compartibles, después ficha individual, progreso, IRD, Masters y vistas privadas.
+### Fase 2 - Navegación y filtros compartibles
+
+- Barra única de filtros para Fecha, Rama, Categoría y modo Categorías/Absoluto.
+- El estado se conserva al cambiar de pestaña y se refleja en la URL: `fecha`, `rama`, `cat` y `modo`.
+- El botón `Limpiar` recupera la vista general del torneo.
+- En mobile, los selectores se muestran en dos columnas y los controles táctiles mantienen una altura mínima de 42 px.
+
+Las siguientes fases cubrirán ficha individual, progreso, IRD, Masters y vistas privadas.
