@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#3b0764" />
   <link rel="icon" type="image/png" href="logo llama leads isotipo.png" />
   <title>Torneo Interno Deporclub 2026</title>
-  <link rel="stylesheet" href="styles.css?v=20261022-fecha9" />
+  <link rel="stylesheet" href="styles.css?v=20261128-fecha10" />
   <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -19,7 +19,7 @@
 <header class="header">
   <div class="header-logo">🏊</div>
   <h1>Torneo Interno<br>Deporclub 2026</h1>
-  <p class="header-sub" id="headerSub">Apertura 2026 · 9 Fechas disputadas</p>
+  <p class="header-sub" id="headerSub">Apertura 2026 · 10 Fechas disputadas</p>
   <a
     class="header-powered"
     href="https://llamaleads.pro/landing-copa-deporclub-2026"
@@ -197,6 +197,7 @@
   <div class="ranking-switch metrics-view-switch" id="metricsViewSwitch">
     <button class="ranking-switch-btn active metrics-view-btn" data-metric-view="dominance">Dominancia por estilos</button>
     <button class="ranking-switch-btn metrics-view-btn" data-metric-view="category-dominance">Dominancia por categorias</button>
+    <button class="ranking-switch-btn metrics-view-btn" data-metric-view="annual">Resumen anual</button>
   </div>
 
   <section class="metrics-view active" data-metric-panel="dominance">
@@ -236,6 +237,21 @@
       <div class="metrics-panel">
         <h3 id="categoryDominanceDetailTitle">Detalle del lider</h3>
         <div id="categoryDominanceDetail"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="metrics-view" data-metric-panel="annual">
+    <div class="metrics-grid" id="annualSummary"></div>
+    <div class="metrics-note" id="annualNote"></div>
+    <div class="metrics-dual">
+      <div class="metrics-panel">
+        <h3>Progreso por fecha</h3>
+        <div id="annualSessionList"></div>
+      </div>
+      <div class="metrics-panel">
+        <h3>Líderes de la temporada</h3>
+        <div id="annualLeadersList"></div>
       </div>
     </div>
   </section>
@@ -387,7 +403,7 @@
   </div>
 </div>
 
-<script src="data.js?v=20261022-fecha9"></script>
-<script src="app.js?v=20261022-fecha9"></script>
+<script src="data.js?v=20261128-fecha10"></script>
+<script src="app.js?v=20261128-fecha10"></script>
 </body>
 </html>

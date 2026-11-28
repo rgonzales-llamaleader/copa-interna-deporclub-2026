@@ -1587,12 +1587,58 @@ function closeAthleteDetail() {
   syncBodyScrollLock();
 }
 
+function renderAnnualAnalysis(rows) {
+  const validRows = rows.filter((row) => !row.relay && !row.dq && !row.ns && !row.nt && !row.exhibition && Number(row.puntosOficiales || row.puntos || 0) > 0);
+  const physicalRows = getPhysicalResultRows(validRows);
+  const sessionRows = [...new Map([...new Set(rows.map((row) => row.sesion))].sort((a, b) => a - b).map((session) => [session, rows.filter((row) => row.sesion === session)]))];
+  const athletePoints = new Map();
+  const stylePoints = new Map();
+
+  validRows.filter((row) => isRealCategory(row.categoria)).forEach((row) => {
+    athletePoints.set(row.nombre, (athletePoints.get(row.nombre) || 0) + Number(row.puntosOficiales || row.puntos || 0));
+    const style = getMetricStyle(row);
+    stylePoints.set(style, (stylePoints.get(style) || 0) + Number(row.puntosOficiales || row.puntos || 0));
+  });
+
+  const leaders = [...athletePoints.entries()]
+    .map(([nombre, points]) => ({ nombre, points: Number(cleanPoints(points)) }))
+    .sort((a, b) => b.points - a.points || a.nombre.localeCompare(b.nombre, 'es'));
+  const topStyle = [...stylePoints.entries()]
+    .map(([style, points]) => ({ style, points: Number(cleanPoints(points)) }))
+    .sort((a, b) => b.points - a.points || a.style.localeCompare(b.style, 'es'))[0];
+  const sessions = sessionRows.map(([session, sessionData]) => {
+    const valid = sessionData.filter((row) => !row.dq && !row.ns && !row.nt && !row.exhibition);
+    const athletes = new Set(getPhysicalResultRows(valid).filter((row) => !row.relay).map((row) => row.nombre));
+    const points = valid.filter((row) => isRealCategory(row.categoria)).reduce((sum, row) => sum + Number(row.puntosOficiales || row.puntos || 0), 0);
+    return { session, label: sessionData[0]?.sesionNombre || `Fecha ${session}`, athletes: athletes.size, points: Number(cleanPoints(points)) };
+  });
+
+  document.getElementById('annualSummary').innerHTML = `
+    <article class="metric-card"><span class="metric-label">Fechas disputadas</span><strong class="metric-value">${sessions.length}</strong><span class="metric-copy">Temporada Apertura 2026.</span></article>
+    <article class="metric-card"><span class="metric-label">Atletas activos</span><strong class="metric-value">${new Set(physicalRows.map((row) => row.nombre)).size}</strong><span class="metric-copy">Participaron en al menos una prueba.</span></article>
+    <article class="metric-card"><span class="metric-label">Líder por puntos</span><strong class="metric-value metric-team">${leaders[0]?.nombre || '-'}</strong><span class="metric-copy">${cleanPoints(leaders[0]?.points || 0)} pts por categorías.</span></article>
+    <article class="metric-card"><span class="metric-label">Estilo dominante</span><strong class="metric-value metric-team">${topStyle?.style || '-'}</strong><span class="metric-copy">${cleanPoints(topStyle?.points || 0)} pts otorgados.</span></article>
+  `;
+  document.getElementById('annualNote').innerHTML = '<strong>Lectura anual:</strong> este resumen agrupa el puntaje de categorías por atleta, sin mezclarlo con Absoluto. La tabla muestra actividad y puntos otorgados en cada fecha.';
+  document.getElementById('annualSessionList').innerHTML = sessions.map((entry) => `
+    <div class="ranking-row metrics-row">
+      <div class="rk-pos">${entry.session}</div><div class="rk-body"><div class="rk-name">${entry.label}</div><div class="rk-events">${entry.athletes} atletas con resultado válido</div></div>
+      <div class="rk-points"><span class="rk-pts">${cleanPoints(entry.points)}</span><span class="rk-pts-label">pts</span></div>
+    </div>`).join('');
+  document.getElementById('annualLeadersList').innerHTML = leaders.slice(0, 10).map((entry, index) => `
+    <div class="ranking-row metrics-row ${index === 0 ? 'rk-gold' : index === 1 ? 'rk-silver' : index === 2 ? 'rk-bronze' : ''}" data-athlete-card="${entry.nombre}">
+      <div class="rk-pos">${index + 1}</div><div class="rk-body"><div class="rk-name">${getAthleteAction(entry.nombre)}</div><div class="rk-events">Puntaje acumulado por categorías</div></div>
+      <div class="rk-points"><span class="rk-pts">${cleanPoints(entry.points)}</span><span class="rk-pts-label">pts</span></div>
+    </div>`).join('');
+}
+
 function renderMetrics(rows) {
   renderIndividualAnalysis(rows);
   styleDominanceData = buildStyleDominanceData(rows);
   renderStyleMetrics();
   categoryDominanceData = buildCategoryDominanceData(rows);
   renderCategoryDominance();
+  renderAnnualAnalysis(rows);
 }
 
 function getMetricStyle(row) {
