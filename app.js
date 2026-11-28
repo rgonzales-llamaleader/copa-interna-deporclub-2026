@@ -57,7 +57,6 @@ let activeGlobalSession = '';
 let activeGlobalGender = '';
 let activeGlobalCategory = '';
 let activeGlobalScope = 'categories';
-let latestGlobalSession = '';
 let expandedRelayResults = new Set();
 let promoPopupTimer = null;
 let rankingViews = null;
@@ -446,17 +445,6 @@ function renderGlobalFilterStatus(rows) {
   status.textContent = `${events} pruebas · ${athletes} atletas · ${getTournamentScopeLabel(activeGlobalScope)}`;
 }
 
-function syncGlobalFilterPresets() {
-  document.querySelectorAll('[data-global-preset]').forEach((button) => {
-    const preset = button.dataset.globalPreset;
-    const active = (preset === 'latest' && activeGlobalSession === latestGlobalSession && !activeGlobalGender)
-      || (preset === 'season' && !activeGlobalSession && !activeGlobalGender)
-      || (preset === 'damas' && activeGlobalGender === 'Damas')
-      || (preset === 'varones' && activeGlobalGender === 'Varones');
-    button.classList.toggle('active', active);
-  });
-}
-
 function updateViewContext(tab) {
   const contexts = {
     podios: ['Resultados por prueba', 'Podios', 'Mira quién quedó primero, segundo y tercero en cada prueba.'],
@@ -501,7 +489,6 @@ function renderFromGlobalFilters() {
   renderHeroNarrative(scopedRows);
   renderGlobalFilterStatus(scopedRows);
   syncGlobalFiltersToUrl();
-  syncGlobalFilterPresets();
 }
 
 function initGlobalFilters() {
@@ -511,7 +498,6 @@ function initGlobalFilters() {
   const params = new URLSearchParams(window.location.search);
   const sessions = [...new Map(allData.map((row) => [String(row.sesion), row.sesionNombre])).entries()].sort((a, b) => Number(a[0]) - Number(b[0]));
   const latestSession = sessions.at(-1)?.[0] || '';
-  latestGlobalSession = latestSession;
   activeGlobalSession = params.has('fecha') ? (params.get('fecha') || '') : latestSession;
   activeGlobalGender = params.get('rama') === 'damas' ? 'Damas' : params.get('rama') === 'varones' ? 'Varones' : '';
   const categorySlug = params.get('cat') || '';
@@ -546,30 +532,6 @@ function initGlobalFilters() {
     renderFromGlobalFilters();
   });
 
-  const presetButtons = document.querySelectorAll('[data-global-preset]');
-  const applyPreset = (preset) => {
-    if (preset === 'latest') {
-      activeGlobalSession = latestSession;
-      activeGlobalGender = '';
-    } else if (preset === 'season') {
-      activeGlobalSession = '';
-      activeGlobalGender = '';
-    } else {
-      activeGlobalGender = preset === 'damas' ? 'Damas' : 'Varones';
-    }
-    sessionSelect.value = activeGlobalSession;
-    genderSelect.value = activeGlobalGender;
-    renderFromGlobalFilters();
-  };
-  presetButtons.forEach((button) => button.addEventListener('click', () => applyPreset(button.dataset.globalPreset)));
-  const details = document.getElementById('globalFilterDetails');
-  const toggle = document.getElementById('globalFilterToggle');
-  toggle?.addEventListener('click', () => {
-    const isOpen = !details.hidden;
-    details.hidden = isOpen;
-    toggle.setAttribute('aria-expanded', String(!isOpen));
-    toggle.classList.toggle('active', !isOpen);
-  });
 }
 
 function buildFilterOptions(data) {

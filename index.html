@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#3b0764" />
   <link rel="icon" type="image/png" href="logo llama leads isotipo.png" />
   <title>Torneo Interno Deporclub 2026</title>
-  <link rel="stylesheet" href="styles.css?v=20261128-season-flow-2" />
+  <link rel="stylesheet" href="styles.css?v=20261128-direct-filters" />
   <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -73,19 +73,12 @@
 
 <section class="global-filter-bar" aria-label="Filtros del torneo">
   <div class="global-filter-heading"><span>Filtrar torneo</span><small id="globalFilterStatus">Temporada completa</small></div>
-  <div class="global-filter-presets" aria-label="Vistas rápidas">
-    <button type="button" class="filter-preset" data-global-preset="latest">Última fecha</button>
-    <button type="button" class="filter-preset" data-global-preset="season">Temporada completa</button>
-    <button type="button" class="filter-preset" data-global-preset="damas">Damas</button>
-    <button type="button" class="filter-preset" data-global-preset="varones">Varones</button>
-    <button class="global-filter-toggle" type="button" id="globalFilterToggle" aria-expanded="false">Filtros</button>
-  </div>
-  <div class="global-filter-details" id="globalFilterDetails" hidden>
+  <div class="global-filter-details" id="globalFilterDetails">
     <label class="global-filter-field">Fecha<select id="globalSesion"></select></label>
     <label class="global-filter-field">Rama<select id="globalGenero"></select></label>
     <label class="global-filter-field">Categoría<select id="globalCategoria"></select></label>
     <div class="global-filter-field global-mode-field"><span>Modo</span><div class="ranking-switch global-mode-switch" id="globalScopeSwitch"><button type="button" class="ranking-switch-btn active" data-global-scope="categories">Categorías</button><button type="button" class="ranking-switch-btn" data-global-scope="absolute">Absoluto</button></div></div>
-    <button class="global-filter-clear" type="button" id="globalFilterClear">Restablecer</button>
+    <button class="global-filter-clear" type="button" id="globalFilterClear" title="Restablecer filtros">↻ <span>Restablecer</span></button>
   </div>
 </section>
 
@@ -444,6 +437,6 @@
 </div>
 
 <script src="data.js?v=20261128-fecha10"></script>
-<script src="app.js?v=20261128-season-flow"></script>
+<script src="app.js?v=20261128-direct-filters"></script>
 </body>
 </html>
