@@ -160,10 +160,19 @@ function syncBodyScrollLock() {
   document.body.style.overflow = hasOpenOverlay ? 'hidden' : '';
 }
 
+function timeToCentis(str) {
+  if (!str || ['DQ', 'NS', 'NT', '—'].includes(String(str).trim())) return Infinity;
+  const match = String(str).trim().match(/^(?:(\d+):)?(\d+)(?:\.(\d{1,2}))?$/);
+  if (!match) return Infinity;
+  const minutes = Number(match[1] || 0);
+  const seconds = Number(match[2]);
+  const centis = Number((match[3] || '0').padEnd(2, '0'));
+  return ((minutes * 60) + seconds) * 100 + centis;
+}
+
 function timeToSec(str) {
-  if (!str || str === 'DQ' || str === 'NS' || str === 'NT' || str === '—') return Infinity;
-  const parts = str.split(':');
-  return parts.length === 2 ? Number(parts[0]) * 60 + Number(parts[1]) : Number(parts[0]);
+  const centis = timeToCentis(str);
+  return Number.isFinite(centis) ? centis / 100 : Infinity;
 }
 
 function cleanPoints(value) {

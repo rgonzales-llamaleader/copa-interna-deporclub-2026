@@ -1,0 +1,41 @@
+# Cambios del tablero
+
+## Fase 1 - Auditoría de datos
+
+La fuente pública es `records.json`, que se expone al navegador mediante `data.js`. No hay conexión activa a una hoja de cálculo ni API en la experiencia pública.
+
+| Campo requerido | Estado | Fuente o cálculo |
+| --- | --- | --- |
+| Nadador | Disponible | `nombre`, normalizado para búsquedas y agrupaciones |
+| Rama | Disponible | `genero` (`Damas` o `Varones`) |
+| Categoría | Disponible | `categoria` |
+| Edad / fecha de nacimiento | Falta | Requerido para bandas Masters de cinco años |
+| Fecha del torneo | Falta | Solo existe `sesion` y `sesionNombre` |
+| Número de evento | Disponible | `evento` |
+| Prueba | Disponible | `prueba` |
+| Distancia y estilo | Derivables | Se extraen del nombre de la prueba |
+| Individual / posta | Parcial | No hay campo explícito; se infiere cuando exista `relay` |
+| Tiempo | Disponible | `tiempo` y `displayTime` |
+| Puesto | Disponible | `pos` |
+| Puntaje oficial | Disponible | `puntosOficiales` |
+| Estado | Disponible | `status`, `dq`, `ns`, `nt`, `exhibition` |
+
+### Datos pendientes de cargar
+
+- Fecha de nacimiento o edad verificada para cada nadador Master. Sin ese dato no se habilitan bandas 25-29, 30-34, etc.
+- Fecha de calendario de cada jornada. Permitirá gráficos por fecha real y comparaciones de asistencia por periodo.
+- Total de alumnos activos por categoría y archivo de renovación para las métricas privadas de gerencia.
+
+### Fórmulas previstas
+
+- Mejora porcentual: `(primer tiempo - mejor tiempo) / primer tiempo`.
+- Índice de Rendimiento Deporclub (IRD): `1000 × (T_ref / T_nadador)^3`. `T_ref` será el mejor tiempo válido de la temporada en la misma prueba, rama y categoría. No son puntos FINA oficiales.
+- Muestra mínima para rankings de eficiencia: cuatro pruebas válidas.
+
+### Duplicados e inconsistencias detectadas
+
+Se revisaron nombres quitando tildes, diferencias de mayúsculas y espacios repetidos. No se encontraron nombres duplicados activos en el dataset publicado.
+
+## Fase 2 en adelante
+
+La siguiente fase incorporará navegación y filtros compartibles, después ficha individual, progreso, IRD, Masters y vistas privadas.
