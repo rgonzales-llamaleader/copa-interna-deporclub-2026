@@ -216,6 +216,22 @@ function getAthleteAction(name, label = name) {
   return `<button class="athlete-link" type="button" data-athlete-name="${name}">${label}</button>`;
 }
 
+function athleteSlug(name) {
+  return normalizeAthleteName(name).replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+function athleteFromSlug(slug) {
+  return [...new Set(allData.filter((row) => !row.relay).map((row) => row.nombre))]
+    .find((name) => athleteSlug(name) === slug) || '';
+}
+
+function syncAthleteUrl(name = '') {
+  const params = new URLSearchParams(window.location.search);
+  if (name) params.set('nadador', athleteSlug(name)); else params.delete('nadador');
+  const query = params.toString();
+  window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+}
+
 function getRelayResultKey(row) {
   return `${row.id}|${row.evento}|${row.equipo}|${row.relayLabel || ''}`;
 }
@@ -1537,7 +1553,7 @@ function renderIndividualRankingList(targetId, rows, metric) {
       <div class="ranking-row metrics-row ${index === 0 ? 'rk-gold' : index === 1 ? 'rk-silver' : index === 2 ? 'rk-bronze' : ''}" data-athlete-card="${entry.nombre}">
         <div class="rk-pos">${entry.rank}</div>
         <div class="rk-body">
-          <div class="rk-name">${entry.nombre}</div>
+          <div class="rk-name">${getAthleteAction(entry.nombre)}</div>
           <div class="rk-events">${getDisplayGroup(entry.teamName)} · ${detail}</div>
         </div>
         <div class="rk-points">
@@ -1621,9 +1637,10 @@ function openAthleteDetail(name) {
   const firstRow = rows.find((row) => normalizeAthleteName(row.nombre) === normalizeAthleteName(name))
     || rows.find((row) => row.integrantes?.some((item) => normalizeAthleteName(item.nombre) === normalizeAthleteName(name)));
   const primaryCategory = getPrimaryCategory(rows);
+  const attended = new Set(physicalIndividualRows.map((row) => row.sesion)).size;
 
   document.getElementById('athleteDetailTitle').textContent = name;
-  document.getElementById('athleteDetailMeta').textContent = `${primaryCategory} · ${firstRow?.genero || ''}`;
+  document.getElementById('athleteDetailMeta').textContent = `${primaryCategory} · ${firstRow?.genero || ''} · ${attended} de ${RECORDS.meta.sesiones} fechas`;
   document.getElementById('athleteDetailSummary').innerHTML = `
     <article class="metric-card">
       <span class="metric-label">Puntos</span>
@@ -1634,6 +1651,11 @@ function openAthleteDetail(name) {
       <span class="metric-label">Pruebas</span>
       <strong class="metric-value">${physicalIndividualRows.length}</strong>
       <span class="metric-copy">${new Set(physicalIndividualRows.map((row) => row.prueba)).size} pruebas distintas nadadas.</span>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">Asistencia</span>
+      <strong class="metric-value">${attended}/${RECORDS.meta.sesiones}</strong>
+      <span class="metric-copy">Fechas con al menos una prueba registrada.</span>
     </article>
     <article class="metric-card">
       <span class="metric-label">Medallas</span>
@@ -1672,12 +1694,15 @@ function openAthleteDetail(name) {
 
   document.getElementById('athleteDetailBackdrop').classList.add('open');
   document.getElementById('athleteDetailModal').classList.add('open');
+  document.getElementById('athleteShareLink').dataset.athleteName = name;
+  syncAthleteUrl(name);
   syncBodyScrollLock();
 }
 
 function closeAthleteDetail() {
   document.getElementById('athleteDetailBackdrop')?.classList.remove('open');
   document.getElementById('athleteDetailModal')?.classList.remove('open');
+  syncAthleteUrl();
   syncBodyScrollLock();
 }
 
@@ -2764,6 +2789,16 @@ function init() {
   document.getElementById('promoPopupBackdrop').addEventListener('click', closePromoPopup);
   document.getElementById('athleteDetailClose').addEventListener('click', closeAthleteDetail);
   document.getElementById('athleteDetailBackdrop').addEventListener('click', closeAthleteDetail);
+  document.getElementById('athleteShareLink').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      button.textContent = 'Enlace copiado';
+      window.setTimeout(() => { button.textContent = 'Copiar enlace'; }, 1800);
+    } catch {
+      button.textContent = 'Copia la URL del navegador';
+    }
+  });
   document.getElementById('promoPopupLink').addEventListener('click', () => {
     closePromoPopup();
   });
@@ -2775,6 +2810,9 @@ function init() {
     event.stopPropagation();
     openAthleteDetail(athleteButton.dataset.athleteName);
   }, true);
+
+  const sharedAthlete = athleteFromSlug(new URLSearchParams(window.location.search).get('nadador') || '');
+  if (sharedAthlete) openAthleteDetail(sharedAthlete);
 
   ['filterSesion', 'filterGenero', 'filterPrueba', 'filterCategoria', 'filterEquipo'].forEach((id) => {
     document.getElementById(id).addEventListener('change', () => {

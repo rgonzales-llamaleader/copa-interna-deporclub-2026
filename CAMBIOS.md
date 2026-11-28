@@ -45,4 +45,10 @@ Se revisaron nombres quitando tildes, diferencias de mayúsculas y espacios repe
 - El botón `Limpiar` recupera la vista general del torneo.
 - En mobile, los selectores se muestran en dos columnas y los controles táctiles mantienen una altura mínima de 42 px.
 
-Las siguientes fases cubrirán ficha individual, progreso, IRD, Masters y vistas privadas.
+### Fase 3 - Ficha compartible
+
+- Todo nombre mostrado como enlace de atleta abre su ficha.
+- La ficha muestra categoría, rama, asistencia, pruebas, puntaje oficial, medallas, mejor marca e historial completo.
+- La URL compartible usa `?nadador=<slug>` y abre directamente la ficha al cargar el tablero.
+
+Las siguientes fases cubrirán progreso, IRD, Masters y vistas privadas.
