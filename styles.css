@@ -2286,6 +2286,7 @@ footer a {
 .global-filter-toggle { margin-left: auto; border-color: rgba(126, 34, 206, .25); color: var(--purple); }
 .global-filter-toggle.active { background: #f3e8ff; }
 .global-filter-details { display: grid; grid-template-columns: repeat(3, minmax(130px, 1fr)) minmax(210px, 1.3fr) auto; gap: .6rem; width: 100%; padding-top: .65rem; border-top: 1px solid rgba(126, 34, 206, .1); }
+.global-filter-details[hidden] { display: none !important; }
 .global-filter-field select { min-height: 42px; border: 1px solid var(--border); border-radius: 10px; padding: .45rem .6rem; background: #fff; color: var(--navy); font: inherit; font-size: .78rem; letter-spacing: 0; text-transform: none; }
 .global-mode-switch { flex-wrap: wrap; min-height: 42px; }
 .global-mode-switch .ranking-switch-btn { min-height: 38px; }
