@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#3b0764" />
   <link rel="icon" type="image/png" href="logo llama leads isotipo.png" />
   <title>Torneo Interno Deporclub 2026</title>
-  <link rel="stylesheet" href="styles.css?v=20261128-fecha10" />
+  <link rel="stylesheet" href="styles.css?v=20261128-experience" />
   <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -17,18 +17,11 @@
 </head>
 <body>
 <header class="header">
-  <div class="header-logo">🏊</div>
-  <h1>Torneo Interno<br>Deporclub 2026</h1>
-  <p class="header-sub" id="headerSub">Apertura 2026 · 10 Fechas disputadas</p>
-  <a
-    class="header-powered"
-    href="https://llamaleads.pro/landing-copa-deporclub-2026"
-    target="_blank"
-    rel="noopener noreferrer"
-  >
-    <img src="logo llama leads isotipo.png" alt="Llama Leads" class="header-powered-logo" />
-    <span>Powered by Llama Leads</span>
-  </a>
+  <div class="hero-topline"><span class="hero-season">Apertura 2026</span><button class="hero-guide-btn" id="openGuide" type="button">¿Cómo funciona?</button></div>
+  <div class="hero-brand"><div class="header-logo">🏊</div><div><h1>Torneo Interno Deporclub</h1><p class="header-sub" id="headerSub">Apertura 2026 · 10 Fechas disputadas</p></div></div>
+  <div class="hero-search"><label for="heroAthleteSearch">Encuentra tu historia</label><div class="hero-search-row"><input id="heroAthleteSearch" type="search" autocomplete="off" placeholder="Busca tu nombre o el de tu hijo/a"><button id="heroSearchBtn" type="button">Ver ficha</button></div><div class="hero-suggestions" id="heroSuggestions"></div></div>
+  <div class="hero-headlines" id="heroHeadlines"></div>
+  <a class="header-powered" href="https://llamaleads.pro/landing-copa-deporclub-2026" target="_blank" rel="noopener noreferrer"><img src="logo llama leads isotipo.png" alt="Llama Leads" class="header-powered-logo" /><span>Powered by Llama Leads</span></a>
 </header>
 
 <div class="stats-bar">
@@ -46,12 +39,12 @@
   </div>
 </div>
 
-<section class="secret-game" id="secretGame">
-  <div class="secret-game-head">
-    <span class="secret-game-kicker">Juego de datos</span>
-    <strong>Revela las cartas del torneo</strong>
-  </div>
-  <div class="secret-card-grid" id="secretCardGrid"></div>
+<div class="guide-backdrop" id="guideBackdrop"></div>
+<section class="guide-modal" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle" hidden>
+  <button class="guide-close" id="closeGuide" type="button" aria-label="Cerrar guía">×</button>
+  <p class="guide-kicker">Guía rápida</p><h2 id="guideTitle">Tu torneo, en tres pasos</h2>
+  <div class="guide-steps"><article><strong>1</strong><div><h3>Encuentra tu ficha</h3><p>Busca tu nombre y revisa marcas, asistencia y progreso.</p></div></article><article><strong>2</strong><div><h3>Elige tu vista</h3><p>Explora podios, ranking, medallero o análisis de temporada.</p></div></article><article><strong>3</strong><div><h3>Comparte</h3><p>Usa los filtros y el enlace de tu ficha para volver exactamente a esa vista.</p></div></article></div>
+  <button class="guide-primary" id="startGuide" type="button">Empezar a explorar</button>
 </section>
 
 <nav class="tabs">
@@ -82,6 +75,14 @@
   <label class="global-filter-field">Categoría<select id="globalCategoria"></select></label>
   <div class="global-filter-field global-mode-field"><span>Modo</span><div class="ranking-switch global-mode-switch" id="globalScopeSwitch"><button type="button" class="ranking-switch-btn active" data-global-scope="categories">Categorías</button><button type="button" class="ranking-switch-btn" data-global-scope="absolute">Absoluto</button></div></div>
   <button class="global-filter-clear" type="button" id="globalFilterClear">Limpiar</button>
+</section>
+
+<section class="secret-game" id="secretGame">
+  <div class="secret-game-head">
+    <span class="secret-game-kicker">Juego de datos</span>
+    <strong>Revela las cartas del torneo</strong>
+  </div>
+  <div class="secret-card-grid" id="secretCardGrid"></div>
 </section>
 
 <div id="podios" class="tab-content active">
@@ -426,6 +427,6 @@
 </div>
 
 <script src="data.js?v=20261128-fecha10"></script>
-<script src="app.js?v=20261128-fecha10"></script>
+<script src="app.js?v=20261128-experience"></script>
 </body>
 </html>

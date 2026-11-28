@@ -160,7 +160,8 @@ const isDesktop = () => window.innerWidth >= 768;
 function syncBodyScrollLock() {
   const hasOpenOverlay = document.getElementById('filterSheet')?.classList.contains('open')
     || document.getElementById('promoPopup')?.classList.contains('open')
-    || document.getElementById('athleteDetailModal')?.classList.contains('open');
+    || document.getElementById('athleteDetailModal')?.classList.contains('open')
+    || document.getElementById('guideModal')?.classList.contains('open');
   document.body.style.overflow = hasOpenOverlay ? 'hidden' : '';
 }
 
@@ -259,6 +260,85 @@ function normalizeAthleteName(name) {
     .trim();
 }
 
+function renderHeroNarrative(data) {
+  const target = document.getElementById('heroHeadlines');
+  if (!target) return;
+  const valid = data.filter((row) => !row.relay && !row.dq && !row.ns && !row.nt && !row.exhibition);
+  const scope = activeGlobalScope || 'categories';
+  const latestSession = Math.max(...valid.map((row) => Number(row.sesion || 0)));
+  const latestRows = valid.filter((row) => Number(row.sesion) === latestSession);
+  const latestLeader = getSessionLeader(latestRows, scope);
+  const seasonTotals = buildSessionAthleteTotals(valid, { scope })
+    .sort((a, b) => b.points - a.points || b.swimCount - a.swimCount);
+  const seasonLeader = seasonTotals[0];
+  const repeated = new Map();
+  valid.filter((row) => getTournamentScope(row) === scope && Number.isFinite(timeToSec(row.tiempo))).forEach((row) => {
+    const key = [normalizeAthleteName(row.nombre), row.genero, getDisplayCategoryForRow(row), row.prueba].join('|');
+    if (!repeated.has(key)) repeated.set(key, []);
+    repeated.get(key).push(row);
+  });
+  const improvers = [...repeated.values()].map((rows) => {
+    const ordered = rows.sort((a, b) => Number(a.sesion) - Number(b.sesion));
+    const first = ordered[0];
+    const best = [...ordered].sort((a, b) => timeToSec(a.tiempo) - timeToSec(b.tiempo))[0];
+    const gain = ((timeToSec(first.tiempo) - timeToSec(best.tiempo)) / timeToSec(first.tiempo)) * 100;
+    return { name: first.nombre, prueba: first.prueba, gain };
+  }).filter((item) => item.gain > 0).sort((a, b) => b.gain - a.gain)[0];
+  const cards = [
+    { label: `Última fecha · ${valid.find((row) => Number(row.sesion) === latestSession)?.sesionNombre || 'Temporada'}`, title: latestLeader?.nombre || 'Resultados al día', copy: latestLeader ? `${cleanPoints(latestLeader.points)} pts en ${getTournamentScopeLabel(scope)}` : 'Explora los resultados' },
+    { label: 'Liderazgo de temporada', title: seasonLeader?.nombre || 'Ranking general', copy: seasonLeader ? `${cleanPoints(seasonLeader.points)} pts acumulados` : 'Sigue la clasificación' },
+    { label: 'Marca en evolución', title: improvers?.name || 'Cada prueba cuenta', copy: improvers ? `${improvers.prueba} · ${improvers.gain.toFixed(1)}% de mejora` : 'Tu progreso vive en tu ficha' }
+  ];
+  target.innerHTML = cards.map((card) => `<article class="hero-headline"><span class="hero-headline-label">${card.label}</span><strong>${card.title}</strong><span>${card.copy}</span></article>`).join('');
+}
+
+function initHeroSearch() {
+  const input = document.getElementById('heroAthleteSearch');
+  const button = document.getElementById('heroSearchBtn');
+  const suggestions = document.getElementById('heroSuggestions');
+  const names = [...new Set(allData.filter((row) => !row.relay).map((row) => row.nombre))].sort((a, b) => a.localeCompare(b, 'es'));
+  const showMatches = () => {
+    const query = normalizeAthleteName(input.value);
+    if (query.length < 2) { suggestions.innerHTML = ''; return; }
+    const matches = names.filter((name) => normalizeAthleteName(name).includes(query)).slice(0, 5);
+    suggestions.innerHTML = matches.map((name) => `<button class="hero-suggestion" type="button" data-hero-athlete="${name}">${name}</button>`).join('');
+  };
+  const openMatch = () => {
+    const query = normalizeAthleteName(input.value);
+    const match = names.find((name) => normalizeAthleteName(name) === query) || names.find((name) => normalizeAthleteName(name).includes(query));
+    if (match) { openAthleteDetail(match); suggestions.innerHTML = ''; }
+  };
+  input.addEventListener('input', showMatches);
+  input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); openMatch(); } });
+  button.addEventListener('click', openMatch);
+}
+
+function openGuide() {
+  const modal = document.getElementById('guideModal');
+  modal.hidden = false;
+  requestAnimationFrame(() => modal.classList.add('open'));
+  document.getElementById('guideBackdrop').classList.add('open');
+  syncBodyScrollLock();
+}
+
+function closeGuide() {
+  const modal = document.getElementById('guideModal');
+  modal.classList.remove('open');
+  document.getElementById('guideBackdrop').classList.remove('open');
+  window.setTimeout(() => { modal.hidden = true; }, 220);
+  syncBodyScrollLock();
+}
+
+function initGuide() {
+  document.getElementById('openGuide').addEventListener('click', openGuide);
+  document.getElementById('closeGuide').addEventListener('click', closeGuide);
+  document.getElementById('startGuide').addEventListener('click', closeGuide);
+  document.getElementById('guideBackdrop').addEventListener('click', closeGuide);
+  if (!localStorage.getItem('deporclub-guide-seen') && !new URLSearchParams(window.location.search).get('nadador')) {
+    window.setTimeout(() => { openGuide(); localStorage.setItem('deporclub-guide-seen', '1'); }, 600);
+  }
+}
+
 function getGlobalRows() {
   return allData.filter((row) => {
     if (activeGlobalSession && String(row.sesion) !== activeGlobalSession) return false;
@@ -296,6 +376,7 @@ function renderFromGlobalFilters() {
   renderMedallero(scopedRows);
   renderMetrics(scopedRows);
   syncRankingView(scopedRows.length);
+  renderHeroNarrative(scopedRows);
   syncGlobalFiltersToUrl();
 }
 
@@ -2816,6 +2897,7 @@ function init() {
   };
 
   renderStats(allData);
+  renderHeroNarrative(allData);
   renderLaneSecret(allData);
   renderDatasetCopy(allData);
   buildFilterOptions(allData);
@@ -2837,6 +2919,8 @@ function init() {
   initCategoryDominanceControls();
   initGlobalFilters();
   renderFromGlobalFilters();
+  initHeroSearch();
+  initGuide();
   initMedalleroSwitch();
   schedulePromoPopup();
 
@@ -2878,6 +2962,13 @@ function init() {
   });
 
   document.addEventListener('click', (event) => {
+    const heroAthlete = event.target.closest('[data-hero-athlete]');
+    if (heroAthlete) {
+      event.preventDefault();
+      openAthleteDetail(heroAthlete.dataset.heroAthlete);
+      document.getElementById('heroSuggestions').innerHTML = '';
+      return;
+    }
     const athleteButton = event.target.closest('[data-athlete-name]');
     if (!athleteButton) return;
     event.preventDefault();
@@ -2908,6 +2999,7 @@ function init() {
     if (event.key === 'Escape') {
       closePromoPopup();
       closeAthleteDetail();
+      closeGuide();
     }
   });
 

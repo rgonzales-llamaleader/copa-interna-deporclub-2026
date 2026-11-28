@@ -63,3 +63,10 @@ Las siguientes fases cubrirán progreso, IRD, Masters y vistas privadas.
 
 - La ficha de Mayores usa lenguaje personal y calcula un objetivo contra la siguiente marca más rápida de su categoría y rama.
 - Las bandas Masters estándar no se activan aún: falta fecha de nacimiento o edad validada al 31 de diciembre de 2026.
+
+### Experiencia pública - entrada de temporada
+
+- Nueva portada con titulares de la fecha, liderazgo de temporada y progreso destacado.
+- Buscador directo de fichas de nadadores desde el encabezado.
+- Guía de tres pasos para primeras visitas y acceso permanente mediante `¿Cómo funciona?`.
+- Una sola barra de filtros compartida entre todas las vistas; los filtros repetidos por pestaña se retiran de la lectura visual.
