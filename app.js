@@ -57,6 +57,7 @@ let activeGlobalSession = '';
 let activeGlobalGender = '';
 let activeGlobalCategory = '';
 let activeGlobalScope = 'categories';
+let latestGlobalSession = '';
 let expandedRelayResults = new Set();
 let promoPopupTimer = null;
 let rankingViews = null;
@@ -85,10 +86,14 @@ function isRealCategory(value) {
   return value && value !== 'Absoluto';
 }
 
+function isCombinedCategory(value) {
+  return isRealCategory(value) && String(value).includes(' / ');
+}
+
 function getPrimaryCategory(rows) {
   const counts = new Map();
   rows
-    .filter((row) => !row.relay && isRealCategory(row.categoria))
+    .filter((row) => !row.relay && isRealCategory(row.categoria) && !isCombinedCategory(row.categoria))
     .forEach((row) => counts.set(row.categoria, (counts.get(row.categoria) || 0) + 1));
 
   const preferred = [...counts.entries()]
@@ -98,19 +103,15 @@ function getPrimaryCategory(rows) {
 }
 
 function getDisplayCategoryForRow(row) {
-  if (!row || row.relay || isRealCategory(row.categoria)) return row?.categoria || '';
+  if (!row || row.relay || !isCombinedCategory(row.categoria)) return row?.categoria || '';
   const athleteKey = normalizeAthleteName(row.nombre);
   const matchingRows = allData.filter((item) => (
     !item.relay
     && normalizeAthleteName(item.nombre) === athleteKey
     && isRealCategory(item.categoria)
+    && !isCombinedCategory(item.categoria)
   ));
-  const matchingSameRace = matchingRows.find((item) => (
-    item.prueba === row.prueba
-    && item.tiempo === row.tiempo
-    && item.sesionNombre === row.sesionNombre
-  ));
-  return matchingSameRace?.categoria || getPrimaryCategory(matchingRows) || row.categoria;
+  return getPrimaryCategory(matchingRows) || row.categoria;
 }
 
 function getSwimKey(row) {
@@ -441,7 +442,19 @@ function renderGlobalFilterStatus(rows) {
   const status = document.getElementById('globalFilterStatus');
   if (!status) return;
   const athletes = new Set(rows.filter((row) => !row.relay).map((row) => normalizeAthleteName(row.nombre)).filter(Boolean)).size;
-  status.textContent = `${athletes} atletas · ${getTournamentScopeLabel(activeGlobalScope)}`;
+  const events = new Set(rows.map((row) => row.evento)).size;
+  status.textContent = `${events} pruebas · ${athletes} atletas · ${getTournamentScopeLabel(activeGlobalScope)}`;
+}
+
+function syncGlobalFilterPresets() {
+  document.querySelectorAll('[data-global-preset]').forEach((button) => {
+    const preset = button.dataset.globalPreset;
+    const active = (preset === 'latest' && activeGlobalSession === latestGlobalSession && !activeGlobalGender)
+      || (preset === 'season' && !activeGlobalSession && !activeGlobalGender)
+      || (preset === 'damas' && activeGlobalGender === 'Damas')
+      || (preset === 'varones' && activeGlobalGender === 'Varones');
+    button.classList.toggle('active', active);
+  });
 }
 
 function updateViewContext(tab) {
@@ -488,6 +501,7 @@ function renderFromGlobalFilters() {
   renderHeroNarrative(scopedRows);
   renderGlobalFilterStatus(scopedRows);
   syncGlobalFiltersToUrl();
+  syncGlobalFilterPresets();
 }
 
 function initGlobalFilters() {
@@ -495,11 +509,13 @@ function initGlobalFilters() {
   const genderSelect = document.getElementById('globalGenero');
   const categorySelect = document.getElementById('globalCategoria');
   const params = new URLSearchParams(window.location.search);
-  activeGlobalSession = params.get('fecha') || '';
+  const sessions = [...new Map(allData.map((row) => [String(row.sesion), row.sesionNombre])).entries()].sort((a, b) => Number(a[0]) - Number(b[0]));
+  const latestSession = sessions.at(-1)?.[0] || '';
+  latestGlobalSession = latestSession;
+  activeGlobalSession = params.has('fecha') ? (params.get('fecha') || '') : latestSession;
   activeGlobalGender = params.get('rama') === 'damas' ? 'Damas' : params.get('rama') === 'varones' ? 'Varones' : '';
   const categorySlug = params.get('cat') || '';
   activeGlobalScope = params.get('modo') === 'absoluto' ? 'absolute' : 'categories';
-  const sessions = [...new Map(allData.map((row) => [String(row.sesion), row.sesionNombre])).entries()].sort((a, b) => Number(a[0]) - Number(b[0]));
   const categories = [...new Set(allData.filter((row) => row.categoria !== 'Absoluto').map((row) => getDisplayCategoryForRow(row)))].sort((a, b) => a.localeCompare(b, 'es'));
   sessionSelect.innerHTML = `<option value="">Todas las fechas</option>${sessions.map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}`;
   genderSelect.innerHTML = '<option value="">Todas</option><option value="Damas">Damas</option><option value="Varones">Varones</option>';
@@ -524,10 +540,35 @@ function initGlobalFilters() {
     });
   });
   document.getElementById('globalFilterClear').addEventListener('click', () => {
-    activeGlobalSession = ''; activeGlobalGender = ''; activeGlobalCategory = ''; activeGlobalScope = 'categories';
-    sessionSelect.value = ''; genderSelect.value = ''; categorySelect.value = '';
+    activeGlobalSession = latestSession; activeGlobalGender = ''; activeGlobalCategory = ''; activeGlobalScope = 'categories';
+    sessionSelect.value = latestSession; genderSelect.value = ''; categorySelect.value = '';
     document.querySelectorAll('[data-global-scope]').forEach((item) => item.classList.toggle('active', item.dataset.globalScope === 'categories'));
     renderFromGlobalFilters();
+  });
+
+  const presetButtons = document.querySelectorAll('[data-global-preset]');
+  const applyPreset = (preset) => {
+    if (preset === 'latest') {
+      activeGlobalSession = latestSession;
+      activeGlobalGender = '';
+    } else if (preset === 'season') {
+      activeGlobalSession = '';
+      activeGlobalGender = '';
+    } else {
+      activeGlobalGender = preset === 'damas' ? 'Damas' : 'Varones';
+    }
+    sessionSelect.value = activeGlobalSession;
+    genderSelect.value = activeGlobalGender;
+    renderFromGlobalFilters();
+  };
+  presetButtons.forEach((button) => button.addEventListener('click', () => applyPreset(button.dataset.globalPreset)));
+  const details = document.getElementById('globalFilterDetails');
+  const toggle = document.getElementById('globalFilterToggle');
+  toggle?.addEventListener('click', () => {
+    const isOpen = !details.hidden;
+    details.hidden = isOpen;
+    toggle.setAttribute('aria-expanded', String(!isOpen));
+    toggle.classList.toggle('active', !isOpen);
   });
 }
 
@@ -958,7 +999,7 @@ function initCategoryPills(data) {
 
   const categoryPills = [
     { label: 'Todas', value: 'all' },
-    ...[...new Set(data.map((row) => row.categoria))]
+    ...[...new Set(data.map((row) => getDisplayCategoryForRow(row)))]
       .sort((a, b) => (
         getCategorySortRank(a) - getCategorySortRank(b)
         || a.localeCompare(b, 'es')
@@ -1014,8 +1055,8 @@ function renderPodios(data, sessionFilter = 'all', genderFilter = 'all', categor
   data.forEach((row) => {
     if (sessionFilter !== 'all' && getSessionPillLabel(row.sesionNombre) !== sessionFilter) return;
     if (genderFilter !== 'all' && row.genero !== genderFilter) return;
-    if (categoryFilter !== 'all' && row.categoria !== categoryFilter) return;
-    const key = `${row.evento}|${row.genero}|${row.prueba}|${row.categoria}`;
+    if (categoryFilter !== 'all' && getDisplayCategoryForRow(row) !== categoryFilter) return;
+    const key = `${row.evento}|${row.genero}|${row.prueba}|${getDisplayCategoryForRow(row)}`;
     if (!grouped.has(key)) grouped.set(key, []);
     grouped.get(key).push(row);
   });
@@ -1040,7 +1081,7 @@ function renderPodios(data, sessionFilter = 'all', genderFilter = 'all', categor
       card.className = `podio-card ${getStyleClass(getMetricStyle(first))}`;
       card.innerHTML = `
         <div class="podio-header">
-          <div class="podio-header-title">Evento ${first.evento} · ${first.genero} · ${first.categoria}</div>
+          <div class="podio-header-title">Evento ${first.evento} · ${first.genero} · ${getDisplayCategoryForRow(first)}</div>
           <div class="podio-header-sub">${first.prueba} · ${first.sesionNombre}</div>
           ${getEventMetaChips(first)}
           ${recordRefs ? `
@@ -1122,11 +1163,12 @@ function renderResults() {
   const grouped = new Map();
   const displayRows = getPhysicalResultRows(filtered);
   displayRows.forEach((row) => {
-    const key = `${row.evento}|${row.prueba}|${row.categoria}|${row.genero}`;
+    const key = `${row.evento}|${row.prueba}|${getDisplayCategoryForRow(row)}|${row.genero}`;
     if (!grouped.has(key)) grouped.set(key, []);
     grouped.get(key).push(row);
   });
 
+  let previousStyle = '';
   [...grouped.values()]
     .sort((a, b) => (
       a[0].evento - b[0].evento
@@ -1136,6 +1178,14 @@ function renderResults() {
     ))
     .forEach((rows) => {
       const first = rows[0];
+      const style = getMetricStyle(first);
+      if (style !== previousStyle) {
+        const section = document.createElement('div');
+        section.className = `results-style-header ${getStyleClass(style)}`;
+        section.innerHTML = `<span>${getStyleIcon(style)}</span><div><strong>${style}</strong><small>Pruebas de ${style.toLowerCase()} · ${getEventDistance(first)}</small></div>`;
+        list.appendChild(section);
+        previousStyle = style;
+      }
       const orderedRows = [...rows].sort((a, b) => (
         (a.pos || 999) - (b.pos || 999)
         || timeToSec(a.tiempo) - timeToSec(b.tiempo)
@@ -1188,7 +1238,7 @@ function renderResults() {
         <div class="result-event-head">
           <div>
             <div class="podio-header-title">Evento ${first.evento} · ${first.prueba}</div>
-            <div class="podio-header-sub">${first.categoria} · ${first.genero}</div>
+            <div class="podio-header-sub">${getDisplayCategoryForRow(first)} · ${first.genero}</div>
           </div>
           <span class="result-event-count">${orderedRows.length} nadador${orderedRows.length !== 1 ? 'es' : ''}</span>
         </div>
@@ -1403,7 +1453,7 @@ function buildAthleteRankingData(rows, options = {}) {
       row.evento <= officialUntilEvent
       && (scope === 'absolute' ? row.categoria === 'Absoluto' : row.categoria !== 'Absoluto')
       && (session === 'all' || row.sesionNombre === session)
-      && (scope === 'absolute' || category === 'all' || row.categoria === category)
+      && (scope === 'absolute' || category === 'all' || getDisplayCategoryForRow(row) === category)
       && !row.relay
       && Number(row.puntosOficiales || row.puntos || 0) > 0
       && !row.exhibition
@@ -1853,8 +1903,9 @@ function openAthleteDetail(name) {
   if (!rows.length) return;
 
   const validIndividualRows = individualRows.filter((row) => !row.dq && !row.ns && !row.nt && !row.exhibition);
-  const points = validIndividualRows.reduce((sum, row) => sum + Number(row.puntosOficiales || row.puntos || 0), 0);
-  const medals = validIndividualRows.reduce((acc, row) => {
+  const scopedRows = validIndividualRows.filter((row) => getTournamentScope(row) === activeGlobalScope);
+  const points = scopedRows.reduce((sum, row) => sum + Number(row.puntosOficiales || row.puntos || 0), 0);
+  const medals = getPhysicalResultRows(scopedRows).reduce((acc, row) => {
     if (row.pos === 1) acc.gold += 1;
     if (row.pos === 2) acc.silver += 1;
     if (row.pos === 3) acc.bronze += 1;
@@ -1879,12 +1930,24 @@ function openAthleteDetail(name) {
     entry.first = entry.first.sesion <= row.sesion ? entry.first : row;
     entry.rows.push(row);
   });
+  const personalBests = [...bestsByTest.entries()].map(([test, entry]) => {
+    const improvement = timeToCentis(entry.first.tiempo) - timeToCentis(entry.best.tiempo);
+    return { test, entry, improvement, pct: improvement > 0 ? (improvement / timeToCentis(entry.first.tiempo)) * 100 : 0 };
+  });
+  const bestImprovement = personalBests.sort((a, b) => b.pct - a.pct)[0];
+  const ranking = buildAthleteRankingData(allData, { scope: activeGlobalScope }).combined;
+  const position = ranking.find((entry) => normalizeAthleteName(entry.nombre) === normalizeAthleteName(name))?.rank;
 
   document.getElementById('athleteDetailTitle').textContent = name;
   document.getElementById('athleteDetailMeta').textContent = `${primaryCategory} · ${firstRow?.genero || ''} · ${attended} de ${RECORDS.meta.sesiones} fechas`;
   document.getElementById('athleteDetailSummary').innerHTML = `
+    <article class="metric-card athlete-season-story">
+      <span class="metric-label">Su temporada en ${getTournamentScopeLabel(activeGlobalScope)}</span>
+      <strong class="metric-value">${position ? `#${position}` : '—'} ${bestTimeRow ? `· ${bestTimeRow.displayTime}` : ''}</strong>
+      <span class="metric-copy">${bestImprovement?.improvement > 0 ? `Su mayor avance fue en ${bestImprovement.test}: ${bestImprovement.pct.toFixed(1)}% más rápido.` : 'Cada resultado construye su historia deportiva.'}</span>
+    </article>
     <article class="metric-card">
-      <span class="metric-label">Puntos</span>
+      <span class="metric-label">Puntos ${getTournamentScopeLabel(activeGlobalScope)}</span>
       <strong class="metric-value">${cleanPoints(points)}</strong>
       <span class="metric-copy">Puntos individuales acumulados.</span>
     </article>
@@ -1914,9 +1977,7 @@ function openAthleteDetail(name) {
       <span class="metric-copy">${irdValues.length >= 4 ? `${irdValues.length} pruebas válidas.` : 'Muestra insuficiente: se recomiendan 4 pruebas.'}</span>
     </article>
   `;
-  document.getElementById('athleteDetailPersonalBests').innerHTML = [...bestsByTest.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([test, entry]) => {
-    const improvement = timeToCentis(entry.first.tiempo) - timeToCentis(entry.best.tiempo);
-    const pct = improvement > 0 ? (improvement / timeToCentis(entry.first.tiempo)) * 100 : 0;
+  document.getElementById('athleteDetailPersonalBests').innerHTML = personalBests.sort((a, b) => a.test.localeCompare(b.test, 'es')).map(({ test, entry, improvement, pct }) => {
     return `<div class="ranking-row metrics-row"><div class="rk-pos">MP</div><div class="rk-body"><div class="rk-name">${test}</div><div class="rk-events">Primera: ${entry.first.displayTime} · ${entry.best.sesionNombre}</div></div><div class="rk-points"><span class="rk-pts">${entry.best.displayTime}</span><span class="rk-pts-label">${improvement > 0 ? `-${(improvement / 100).toFixed(2)} s · -${pct.toFixed(1)}%` : 'marca inicial'}</span></div></div>`;
   }).join('') || '<div class="metrics-note">Aún no hay tiempos válidos para calcular marcas personales.</div>';
   document.getElementById('athleteDetailProgress').innerHTML = [...bestsByTest.entries()].filter(([, entry]) => entry.rows.length > 1).map(([test, entry]) => renderProgressChart(entry.rows, test)).join('') || '<div class="metrics-note">Aún no hay dos registros de la misma prueba para mostrar progreso.</div>';
@@ -2831,7 +2892,7 @@ function initRankingFilterControls(data) {
       .sort((a, b) => a.sesion - b.sesion || a.evento - b.evento)
       .map((row) => [row.sesionNombre, row.sesion])
   ).entries()];
-  const categories = [...new Set(data.filter((row) => row.categoria !== 'Absoluto').map((row) => row.categoria))]
+  const categories = [...new Set(data.filter((row) => row.categoria !== 'Absoluto').map((row) => getDisplayCategoryForRow(row)))]
     .sort((a, b) => a.localeCompare(b, 'es'));
 
   if (sessionSwitch) {
